@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>SYSTEM LOCK | Bảo mật thiết bị</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { background: linear-gradient(145deg, #001a24, #000d14); font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .server-key-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); backdrop-filter: blur(12px); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .server-key-card { background: #0a1922; border-radius: 36px; max-width: 380px; width: 92%; padding: 32px 24px; text-align: center; border: 2px solid #ff4444; box-shadow: 0 0 40px rgba(255,68,68,0.3); }
+        .server-key-card h3 { color: #ff6666; font-size: 24px; margin-bottom: 12px; }
+        .server-key-card input { width: 100%; padding: 14px; margin: 16px 0; background: #03141c; border: 1px solid #ff4444; border-radius: 40px; color: #ff8888; font-family: monospace; font-size: 14px; text-align: center; letter-spacing: 1px; }
+        .server-key-card button { background: #ff4444; border: none; padding: 12px 28px; border-radius: 40px; font-weight: bold; color: #000d14; cursor: pointer; font-size: 16px; margin-top: 8px; transition: 0.2s; }
+        .server-key-card button:hover { background: #ff6666; transform: scale(0.98); }
+        .server-key-card .error-msg { color: #ff6b6b; font-size: 12px; margin-top: 12px; }
+        .server-key-card .loading-msg { font-size: 11px; margin-top: 12px; color: #ff8888; }
+
+        .social-section { margin-top: 24px; padding-top: 20px; border-top: 1px solid #ff4444; }
+        .social-title { font-size: 12px; color: #ff8888; margin-bottom: 14px; letter-spacing: 1px; }
+        .admin-group { margin-bottom: 18px; }
+        .admin-label { font-size: 11px; color: #ff6666; font-weight: 700; margin-bottom: 10px; letter-spacing: 1px; text-transform: uppercase; }
+        .social-grid { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .social-btn { display: inline-flex; align-items: center; gap: 8px; background: #071c26; padding: 8px 14px; border-radius: 40px; text-decoration: none; color: #00ffc3; font-size: 11px; font-weight: 600; border: 1px solid #00ffc3; transition: 0.2s; cursor: pointer; }
+        .social-btn:hover { background: #00ffc3; color: #000d14; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,255,195,0.3); }
+        .social-btn img { width: 16px; height: 16px; }
+
+        .lock-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); backdrop-filter: blur(12px); z-index: 999; display: flex; justify-content: center; align-items: center; }
+        .lock-message { background: #0a1922; padding: 30px; border-radius: 48px; border: 2px solid #ff4444; text-align: center; max-width: 320px; }
+        .lock-message p { color: #ffaaaa; margin-bottom: 20px; }
+        .hidden { display: none !important; }
+        .app-container { max-width: 400px; width: 100%; background: #0a1922; border-radius: 36px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px #0a5c6e; overflow: hidden; border: 1px solid #0e7c8c; opacity: 0.5; pointer-events: none; }
+        .header { padding: 18px 20px 12px 20px; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #0e7c8c; background: #06131c; }
+        .brand { font-size: 18px; font-weight: 800; background: linear-gradient(135deg, #ff6666, #cc3333); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .exit-btn { background: #0a2e3a; padding: 6px 16px; border-radius: 30px; font-size: 12px; font-weight: 600; color: #ff8888; border: 1px solid #ff4444; cursor: pointer; transition: 0.1s; }
+        .logout-key-btn { background: #8b3a2c; padding: 6px 16px; border-radius: 30px; font-size: 12px; font-weight: 600; color: #ffaaaa; border: 1px solid #ff6644; cursor: pointer; transition: 0.1s; margin-left: 8px; }
+        .logout-key-btn:hover { background: #aa5544; }
+        .info-section { margin: 16px 16px 12px 16px; background: #071c26; border-radius: 24px; padding: 12px 16px; border: 1px solid #ff4444; }
+        .info-label { font-size: 11px; letter-spacing: 1px; color: #ff8888; }
+        .info-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+        .info-value { font-family: monospace; background: #03141c; padding: 5px 14px; border-radius: 40px; font-size: 12px; font-weight: bold; color: #ffaaaa; border-left: 3px solid #ff4444; }
+        .button-row { display: flex; gap: 10px; margin-top: 8px; }
+        .date-badge { display: flex; justify-content: space-between; font-size: 10px; margin-top: 8px; }
+        .days-left { background: #063544; padding: 3px 12px; border-radius: 20px; color: #ff8888; }
+        .device-info { color: #ff8888; font-size: 10px; }
+        .section-divider { display: flex; align-items: center; margin: 12px 16px 8px 16px; }
+        .divider-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #ff4444, #ff4444, transparent); }
+        .divider-title { font-size: 11px; font-weight: 600; color: #ff8888; margin: 0 10px; letter-spacing: 1px; }
+        .features-list { margin: 8px 16px; }
+        .feature-item { background: #071c26; border-radius: 50px; padding: 12px 18px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #0e7c8c; }
+        .feature-name { font-size: 14px; font-weight: 600; color: #8ae0f0; }
+        .toggle-switch { width: 52px; height: 26px; background: #0a2e3a; border-radius: 30px; position: relative; cursor: pointer; transition: 0.2s; }
+        .toggle-switch.active { background: #1a9eb0; box-shadow: 0 0 8px #1a9eb0; }
+        .toggle-switch::after { content: ""; width: 22px; height: 22px; background: white; border-radius: 22px; position: absolute; top: 2px; left: 3px; transition: 0.2s; }
+        .toggle-switch.active::after { left: calc(100% - 25px); }
+        .fps-special-card { background: #061822; border-radius: 28px; margin: 8px 16px; border: 2px solid #1a8a9e; overflow: hidden; }
+        .fps-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #071c26; border-bottom: 1px solid #1a6b7c; flex-wrap: wrap; gap: 10px; }
+        .fps-header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .fps-label-main { font-size: 14px; font-weight: 700; color: #8ae0f0; }
+        .fps-select-dropdown { background: #0a2e3a; border: 1px solid #1a9eb0; border-radius: 30px; padding: 8px 14px; font-size: 14px; font-weight: 600; color: #4effe0; cursor: pointer; font-family: monospace; }
+        .fps-toggle-button { background: #0a2e3a; border: 1px solid #1a9eb0; border-radius: 30px; padding: 8px 20px; font-size: 13px; font-weight: 700; color: #4effe0; cursor: pointer; transition: 0.1s; }
+        .fps-toggle-button.active { background: #1a9eb0; color: #00141c; box-shadow: 0 0 8px #1a9eb0; }
+        .fps-stats { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; background: #03141c; }
+        .fps-stat-item { text-align: center; }
+        .fps-stat-label { font-size: 10px; color: #6aaec0; margin-bottom: 4px; }
+        .fps-stat-value { font-size: 28px; font-weight: 800; font-family: monospace; color: #4effe0; }
+        .fps-target-badge { background: #0a2e3a; padding: 6px 14px; border-radius: 30px; font-size: 13px; font-weight: bold; color: #4effe0; }
+        .booster-row { display: flex; gap: 12px; margin: 8px 16px 16px 16px; }
+        .booster-card { flex: 1; background: #071c26; border-radius: 28px; padding: 12px 8px; text-align: center; border: 1px solid #0e7c8c; cursor: pointer; }
+        .booster-card.active { border-color: #4effe0; background: #0a2e3a; box-shadow: 0 0 8px rgba(78, 255, 224, 0.3); }
+        .booster-name { font-size: 12px; font-weight: bold; color: #8ae0f0; }
+        .dpi-frame { margin: 12px 16px 16px 16px; border: 2px solid #1a8a9e; border-radius: 28px; background: #06121c; padding: 12px; }
+        .dpi-title { font-size: 12px; font-weight: 700; color: #4effe0; text-align: center; margin-bottom: 12px; }
+        .dpi-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .dpi-btn { background: #0a1a24; padding: 6px 0; width: 62px; border-radius: 30px; font-size: 12px; font-weight: 600; text-align: center; cursor: pointer; border: 1px solid #1a6b7c; color: #aad4e0; }
+        .dpi-btn.active { background: #1a9eb0; color: #000c10; border-color: #4effe0; }
+        .current-dpi { text-align: center; font-size: 12px; margin-top: 12px; color: #4effe0; }
+        .mode-row { display: flex; gap: 10px; margin: 8px 16px 16px 16px; }
+        .mode-btn { flex: 1; background: #071c26; text-align: center; padding: 10px 0; border-radius: 40px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid #0e7c8c; color: #8acce0; }
+        .mode-btn.active { background: #1a7a8c; color: #000c10; box-shadow: 0 0 8px #1a9eb0; border-color: #4effe0; }
+        .stats-row { display: flex; gap: 12px; margin: 8px 16px 16px 16px; }
+        .stat-card { background: #071c26; flex: 1; border-radius: 28px; padding: 12px; text-align: center; border: 1px solid #0e7c8c; }
+        .stat-value { font-size: 28px; font-weight: 800; font-family: monospace; color: #4effe0; }
+        .stat-label { font-size: 10px; color: #6aaec0; margin-top: 4px; }
+        .action-row { display: flex; gap: 12px; margin: 0 16px 12px 16px; }
+        .action-btn { background: #071c26; flex: 1; text-align: center; padding: 10px 0; border-radius: 40px; font-size: 12px; font-weight: bold; color: #8ae0f0; cursor: pointer; border: 1px solid #0e7c8c; }
+        .console { background: #030c12dd; margin: 0 16px 20px 16px; border-radius: 24px; padding: 12px; font-family: monospace; font-size: 10px; border: 1px solid #0e7c8c; }
+        .console-line { margin-bottom: 5px; color: #8ae0f0; border-left: 2px solid #1a9eb0; padding-left: 8px; }
+        .admin-line { color: #ff8888; border-top: 1px solid #ff4444; margin-top: 6px; padding-top: 5px; font-size: 9px; }
+        .clickable { cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div id="serverKeyModal" class="server-key-modal">
+    <div class="server-key-card">
+        <h3>🔒 SYSTEM LOCK</h3>
+        <p style="color:#ff8888; font-size:13px;">Nhập key để kích hoạt hệ thống</p>
+        <input type="text" id="serverKeyInput" placeholder="Nhập server key..." autocomplete="off">
+        <button id="submitServerKeyBtn">XÁC THỰC</button>
+        <div id="keyErrorMsg" class="error-msg"></div>
+        <div id="loadingMsg" class="loading-msg">📡 Vui Lòng Nhập Key...</div>
+
+        <div class="social-section">
+            <div class="social-title">🔗 LIÊN HỆ HỖ TRỢ</div>
+
+            <div class="admin-group">
+                <div class="admin-label">👑 ADMIN 1 - VIỆT ANH</div>
+                <div class="social-grid">
+                    <a href="https://www.facebook.com/share/1CUuP3Dw4s/?mibextid=wwXIfr" target="_blank" class="social-btn">
+                        <img src="https://cdn.simpleicons.org/facebook/00ffc3" width="16" height="16" alt="Facebook"> Facebook
+                    </a>
+                    <a href="https://www.tiktok.com/@vietanh.loveyou?_r=1&_t=ZS-94WFoDQrElY" target="_blank" class="social-btn">
+                        <img src="https://cdn.simpleicons.org/tiktok/00ffc3" width="16" height="16" alt="TikTok"> TikTok
+                    </a>
+                    <a href="https://zalo.me/84933121845" target="_blank" class="social-btn">
+                        <img src="https://cdn.simpleicons.org/zalo/00ffc3" width="16" height="16" alt="Zalo"> Zalo
+                    </a>
+                </div>
+            </div>
+
+            <div class="admin-group">
+                <div class="admin-label">👑 ADMIN 2 - NGUYỄN ĐỨC LÂM</div>
+                <div class="social-grid">
+                    <a href="https://www.facebook.com/share/18TiPMyA9F/?mibextid=wwXIfr" target="_blank" class="social-btn">
+                        <img src="https://cdn.simpleicons.org/facebook/00ffc3" width="16" height="16" alt="Facebook"> Facebook
+                    </a>
+                    <a href="https://www.tiktok.com/@duclam710" target="_blank" class="social-btn">
+                        <img src="https://cdn.simpleicons.org/tiktok/00ffc3" width="16" height="16" alt="TikTok"> TikTok
+                    </a>
+                    <a href="https://zalo.me/84833286456" target="_blank" class="social-btn">
+                        <img src="https://cdn.simpleicons.org/zalo/00ffc3" width="16" height="16" alt="Zalo"> Zalo
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="lockOverlay" class="lock-overlay hidden">
+    <div class="lock-message">
+        <p>🔒 <strong>HỆ THỐNG ĐÃ BỊ KHÓA</strong></p>
+        <p id="lockReason"></p>
+        <button id="retryKeyBtn" style="background:#ff4444; border:none; padding:10px 20px; border-radius:40px; cursor:pointer; color:#000; font-weight:bold;">NHẬP LẠI KEY</button>
+    </div>
+</div>
+
+<div class="app-container" id="mainApp">
+    <div class="header">
+        <div class="brand">🔒 SYSTEM LOCK</div>
+        <div class="exit-btn clickable" id="exitBtn">CẢM ƠN</div>
+    </div>
+
+    <div class="info-section">
+        <div class="info-label">🔐 THÔNG TIN HỆ THỐNG</div>
+        <div class="info-row">
+            <div class="info-value" id="systemStatus">CHỜ XÁC THỰC</div>
+            <div class="button-row">
+                <div class="logout-key-btn clickable" id="logoutKeyBtn">🚪 THOÁT KEY</div>
+            </div>
+        </div>
+        <div class="date-badge">
+            <span class="days-left" id="daysLeft">🌀 Đang tải...</span>
+            <span class="device-info" id="deviceInfo">📱 Thiết bị: 0 / 0</span>
+        </div>
+    </div>
+
+    <div class="section-divider">
+        <div class="divider-line"></div>
+        <div class="divider-title">TÍNH NĂNG CAO CẤP</div>
+        <div class="divider-line"></div>
+    </div>
+
+    <div class="features-list">
+        <div class="feature-item"><span class="feature-name">🎯 Sensitivity</span><div class="toggle-switch" id="toggleSens"></div></div>
+        <div class="feature-item"><span class="feature-name">⚡ CPU TURBO</span><div class="toggle-switch" id="toggleCpuTurbo"></div></div>
+        <div class="feature-item"><span class="feature-name">🧹 RAM CLEANER</span><div class="toggle-switch" id="toggleRamCleaner"></div></div>
+        <div class="feature-item"><span class="feature-name">🎯 NO RECOIL</span><div class="toggle-switch" id="toggleNoRecoil"></div></div>
+        <div class="feature-item"><span class="feature-name">⚡ TOUCH BOOST</span><div class="toggle-switch" id="toggleTouchBoost"></div></div>
+    </div>
+
+    <div class="section-divider">
+        <div class="divider-line"></div>
+        <div class="divider-title">FPS UNLOCK</div>
+        <div class="divider-line"></div>
+    </div>
+
+    <div class="fps-special-card">
+        <div class="fps-header">
+            <div class="fps-header-left">
+                <span class="fps-label-main">🎮 CHỌN MỐC FPS</span>
+                <select id="fpsSelect" class="fps-select-dropdown">
+                    <option value="60">60 FPS</option>
+                    <option value="90">90 FPS</option>
+                    <option value="120" selected>120 FPS</option>
+                    <option value="144">144 FPS</option>
+                </select>
+            </div>
+            <div class="fps-toggle-button" id="fpsUnlockBtn">🔓 BẬT UNLOCK</div>
+        </div>
+        <div class="fps-stats">
+            <div class="fps-stat-item"><div class="fps-stat-label">📊 FPS HIỆN TẠI</div><div class="fps-stat-value" id="fpsLiveNumber">95.5</div></div>
+            <div class="fps-target-badge" id="targetFpsDisplay">🎯 MỤC TIÊU: 120 FPS</div>
+        </div>
+    </div>
+
+    <div class="section-divider">
+        <div class="divider-line"></div>
+        <div class="divider-title">BOOSTER TỐC ĐỘ</div>
+        <div class="divider-line"></div>
+    </div>
+
+    <div class="booster-row">
+        <div class="booster-card clickable" id="ffMaxBooster"><div class="booster-name">FF MAX BOOSTER</div></div>
+        <div class="booster-card clickable" id="ffThBooster"><div class="booster-name">FF TH BOOSTER</div></div>
+    </div>
+
+    <div class="section-divider">
+        <div class="divider-line"></div>
+        <div class="divider-title">ĐIỀU CHỈNH DPI</div>
+        <div class="divider-line"></div>
+    </div>
+
+    <div class="dpi-frame">
+        <div class="dpi-title">🎯 CÀI ĐẶT DPI CHUẨN</div>
+        <div class="dpi-grid" id="dpiGrid"></div>
+        <div class="current-dpi" id="currentDpiText">DPI hiện tại: 1.00x</div>
+    </div>
+
+    <div class="section-divider">
+        <div class="divider-line"></div>
+        <div class="divider-title">CHẾ ĐỘ HIỆU SUẤT</div>
+        <div class="divider-line"></div>
+    </div>
+
+    <div class="mode-row">
+        <div class="mode-btn clickable" data-mode="smooth">Mượt Mà</div>
+        <div class="mode-btn clickable" data-mode="premium">Cao Cấp</div>
+        <div class="mode-btn clickable" data-mode="standard">Tiêu Chuẩn</div>
+    </div>
+
+    <div class="section-divider">
+        <div class="divider-line"></div>
+        <div class="divider-title">THÔNG SỐ HỆ THỐNG</div>
+        <div class="divider-line"></div>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-card"><div class="stat-value" id="cpuPercent">28%</div><div class="stat-label">CPU</div></div>
+        <div class="stat-card"><div class="stat-value" id="ramPercent">35%</div><div class="stat-label">RAM</div></div>
+    </div>
+
+    <div class="action-row">
+        <div class="action-btn clickable" id="donRamBtn">💾 DON RAM</div>
+        <div class="action-btn clickable" id="tanNhietBtn">❄️ TÂN NHIỆT CPU</div>
+    </div>
+
+    <div class="section-divider">
+        <div class="divider-line"></div>
+        <div class="divider-title">CONSOLE HỆ THỐNG</div>
+        <div class="divider-line"></div>
+    </div>
+
+    <div class="console" id="consoleBox">
+        <div class="console-line">[SYSTEM] SYSTEM LOCK ACTIVE</div>
+        <div class="console-line">Chờ xác thực server key</div>
+        <div class="console-line" id="loginMsg">[00:00:00] ⏳ Chưa xác thực</div>
+        <div class="console-line" id="keyConsoleMsg">[00:00:00] 🔐 Server Key: Chưa có</div>
+        <div class="console-line" id="dayConsoleMsg">[00:00:00] ⏳ Đang kiểm tra</div>
+        <div class="admin-line">👑 SYSTEM LOCK | ADMIN 1: VIỆT ANH | ADMIN 2: NGUYỄN ĐỨC LÂM</div>
+    </div>
+</div>
+
+<script>
+const GITHUB_KEY_URL = "https://raw.githubusercontent.com/anhv75217-dev/vietanh2009/refs/heads/main/Key";
+
+let isValidated = false;
+let validKeyFromGit = "";
+let expireDateObj = null;
+let maxDevices = 1;
+let currentDeviceId = "";
+
+function getDeviceId() {
+    let deviceId = localStorage.getItem("device_id");
+    if (!deviceId) {
+        deviceId = "DEV_" + Math.random().toString(36).substring(2, 15) + "_" + Date.now().toString(36);
+        localStorage.setItem("device_id", deviceId);
+    }
+    return deviceId;
+}
+
+function clearAllKeyData() {
+    localStorage.removeItem("system_lock_current_key");
+    localStorage.removeItem("system_lock_expiry");
+    localStorage.removeItem("system_lock_maxdevices");
+    const deviceId = getDeviceId();
+    const currentKey = localStorage.getItem("system_lock_current_key");
+    if (currentKey) {
+        const storageKey = `system_lock_devices_${currentKey}`;
+        localStorage.removeItem(storageKey);
+    }
+    localStorage.removeItem("system_lock_current_key");
+    isValidated = false;
+    validKeyFromGit = "";
+    expireDateObj = null;
+    maxDevices = 1;
+}
+
+function logoutKey() {
+    clearAllKeyData();
+    modal.style.display = "flex";
+    lockOverlay.classList.add("hidden");
+    mainApp.style.opacity = "0.5";
+    mainApp.style.pointerEvents = "none";
+    keyInput.value = "";
+    errorMsg.innerText = "";
+    loadingMsg.innerText = "📡 Đang tải key từ GitHub...";
+    const systemStatusSpan = document.getElementById("systemStatus");
+    if (systemStatusSpan) systemStatusSpan.innerHTML = "CHỜ XÁC THỰC";
+    addConsoleMsgServer("🚪 Đã thoát key. Vui lòng nhập key mới để sử dụng.");
+}
+
+function parseKeyFromGithub(line) {
+    const trimmed = line.trim();
+    if (trimmed === "") return { key: null, expiry: null, maxDevices: 1 };
+    const parts = trimmed.split("#");
+    if (parts.length < 2) return { key: null, expiry: null, maxDevices: 1 };
+    const key = parts[0].trim();
+    const params = parts[1].trim();
+    const paramParts = params.split("|");
+    let expiryStr = paramParts[0];
+    let maxDev = 1;
+    if (paramParts.length > 1) {
+        maxDev = parseInt(paramParts[1]);
+        if (isNaN(maxDev)) maxDev = 1;
+    }
+    const dateParts = expiryStr.split("/");
+    if (dateParts.length === 3) {
+        const day = parseInt(dateParts[0]);
+        const month = parseInt(dateParts[1]) - 1;
+        const year = parseInt(dateParts[2]);
+        const expiry = new Date(year, month, day);
+        expiry.setHours(23, 59, 59, 999);
+        return { key, expiry, maxDevices: maxDev };
+    }
+    return { key: null, expiry: null, maxDevices: 1 };
+}
+
+function isNotExpired(expiryDate) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return expiryDate >= today;
+}
+
+async function fetchKeyFromGithub() {
+    try {
+        const response = await fetch(GITHUB_KEY_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const content = await response.text();
+        const lines = content.trim().split("\n");
+        const validKeys = [];
+
+        for (const line of lines) {
+            const { key, expiry, maxDevices: maxDev } = parseKeyFromGithub(line);
+            if (key && expiry) {
+                validKeys.push({ key, expiry, maxDevices: maxDev });
+            }
+        }
+
+        if (validKeys.length === 0) throw new Error("Không có key hợp lệ trong file");
+        return { validKeys, error: null };
+    } catch (err) {
+        console.error("Lỗi fetch GitHub:", err);
+        return { validKeys: [], error: err.message };
+    }
+}
+
+async function validateWithGithub(userInputKey) {
+    const { validKeys, error } = await fetchKeyFromGithub();
+    if (error) return { valid: false, reason: "Không thể tải key từ GitHub. Kiểm tra kết nối." };
+    if (validKeys.length === 0) return { valid: false, reason: "Không có key hợp lệ trên server." };
+
+    const matchedKey = validKeys.find(k => k.key === userInputKey);
+    if (!matchedKey) return { valid: false, reason: "Sai Server Key" };
+
+    if (!isNotExpired(matchedKey.expiry)) {
+        return { valid: false, reason: `Key đã hết hạn (hạn đến ${matchedKey.expiry.toLocaleDateString("vi-VN")})` };
+    }
+
+    const deviceId = getDeviceId();
+    const storageKey = `system_lock_devices_${matchedKey.key}`;
+    let devices = JSON.parse(localStorage.getItem(storageKey) || "[]");
+
+    if (!devices.includes(deviceId)) {
+        if (devices.length >= matchedKey.maxDevices) {
+            return { valid: false, reason: `Giới hạn thiết bị: Key này chỉ được dùng trên ${matchedKey.maxDevices} thiết bị.` };
+        }
+        devices.push(deviceId);
+        localStorage.setItem(storageKey, JSON.stringify(devices));
+    }
+
+    localStorage.setItem("system_lock_current_key", matchedKey.key);
+    localStorage.setItem("system_lock_expiry", matchedKey.expiry.toISOString());
+    localStorage.setItem("system_lock_maxdevices", matchedKey.maxDevices.toString());
+
+    return { valid: true, reason: "", expiry: matchedKey.expiry, serverKey: matchedKey.key, maxDevices: matchedKey.maxDevices, devices: devices };
+}
+
+const modal = document.getElementById("serverKeyModal");
+const lockOverlay = document.getElementById("lockOverlay");
+const mainApp = document.getElementById("mainApp");
+const keyInput = document.getElementById("serverKeyInput");
+const submitBtn = document.getElementById("submitServerKeyBtn");
+const errorMsg = document.getElementById("keyErrorMsg");
+const loadingMsg = document.getElementById("loadingMsg");
+const lockReasonSpan = document.getElementById("lockReason");
+const retryBtn = document.getElementById("retryKeyBtn");
+const logoutKeyBtn = document.getElementById("logoutKeyBtn");
+
+function showLockScreen(reason) {
+    lockReasonSpan.innerText = reason;
+    lockOverlay.classList.remove("hidden");
+    mainApp.style.opacity = "0.3";
+    mainApp.style.pointerEvents = "none";
+}
+
+function hideLockScreen() {
+    lockOverlay.classList.add("hidden");
+    mainApp.style.opacity = "1";
+    mainApp.style.pointerEvents = "auto";
+}
+
+function closeModalAndStart(expiryDate, serverKey, maxDev, devices) {
+    modal.style.display = "none";
+    hideLockScreen();
+    isValidated = true;
+    validKeyFromGit = serverKey;
+    expireDateObj = expiryDate;
+    maxDevices = maxDev;
+
+    const now = new Date();
+    const timeStr = `[${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}]`;
+    const keyConsoleMsgSpan = document.getElementById("keyConsoleMsg");
+    const dayConsoleMsgSpan = document.getElementById("dayConsoleMsg");
+    const systemStatusSpan = document.getElementById("systemStatus");
+    const daysLeftSpan = document.getElementById("daysLeft");
+    const deviceInfoSpan = document.getElementById("deviceInfo");
+
+    if (keyConsoleMsgSpan) keyConsoleMsgSpan.innerHTML = `${timeStr} 🔐 Server Key: ${serverKey}`;
+    if (dayConsoleMsgSpan) {
+        const daysLeft = Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24));
+        dayConsoleMsgSpan.innerHTML = `${timeStr} ✅ Còn ${daysLeft} ngày sử dụng (hạn ${expiryDate.toLocaleDateString("vi-VN")})`;
+        daysLeftSpan.innerHTML = `🌀 Còn ${daysLeft} ngày`;
+    }
+    if (systemStatusSpan) systemStatusSpan.innerHTML = `✅ ĐÃ XÁC THỰC | KEY: ${serverKey.substring(0,10)}...`;
+    if (deviceInfoSpan) deviceInfoSpan.innerHTML = `📱 Thiết bị: ${devices.length} / ${maxDevices}`;
+
+    initToolAfterValidation();
+}
+
+async function handleServerKeySubmit() {
+    const userKey = keyInput.value.trim().toUpperCase();
+    if (!userKey) {
+        errorMsg.innerText = "Vui lòng nhập Server Key";
+        return;
+    }
+    errorMsg.innerText = "";
+    loadingMsg.innerText = "⏳ Đang kiểm tra với GitHub...";
+    submitBtn.disabled = true;
+
+    const result = await validateWithGithub(userKey);
+    loadingMsg.innerText = "📡 Đang tải key từ GitHub...";
+    submitBtn.disabled = false;
+
+    if (result.valid) {
+        closeModalAndStart(result.expiry, result.serverKey, result.maxDevices, result.devices);
+    } else {
+        errorMsg.innerText = result.reason;
+        showLockScreen(result.reason);
+    }
+}
+
+function retryEnterKey() {
+    modal.style.display = "flex";
+    keyInput.value = "";
+    errorMsg.innerText = "";
+    loadingMsg.innerText = "📡 Đang tải key từ GitHub...";
+    lockOverlay.classList.add("hidden");
+    mainApp.style.opacity = "0.5";
+    mainApp.style.pointerEvents = "none";
+}
+
+function addConsoleMsgServer(msg) {
+    const consoleDiv = document.getElementById("consoleBox");
+    const line = document.createElement("div");
+    line.className = "console-line";
+    const now = new Date();
+    const time = `[${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}]`;
+    line.innerHTML = `${time} ${msg}`;
+    line.style.color = "#ffaa88";
+    consoleDiv.insertBefore(line, consoleDiv.children[consoleDiv.children.length - 1]);
+    if (consoleDiv.children.length > 12) consoleDiv.removeChild(consoleDiv.children[2]);
+}
+
+let audioCtx = null;
+function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+function playBeep(freq = 900, dur = 0.08, vol = 0.2) { if(!isValidated) return; try { initAudio(); if (audioCtx.state === "suspended") audioCtx.resume(); const now = audioCtx.currentTime; const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination); osc.frequency.value = freq; gain.gain.value = vol; osc.start(); gain.gain.exponentialRampToValueAtTime(0.0001, now + dur); osc.stop(now + dur); } catch(e) {} }
+function playClickSound() { if(isValidated) playBeep(1150, 0.045, 0.16); }
+function playToggleSound() { if(isValidated) playBeep(980, 0.07, 0.2); }
+
+let sensitivity = false, cpuTurbo = false, ramCleaner = false, noRecoil = false, touchBoost = false;
+let fpsUnlockEnabled = false, selectedFpsTarget = 120;
+let ffMaxActive = true, ffThActive = false, currentDpi = 1.0, performanceMode = "smooth";
+let cpuVal = 28, ramVal = 35, currentFps = 95.5;
+
+function addConsoleMsg(msg, isErr = false) {
+    if(!isValidated) return;
+    const consoleDiv = document.getElementById("consoleBox");
+    const line = document.createElement("div");
+    line.className = "console-line";
+    const now = new Date();
+    const time = `[${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}]`;
+    line.innerHTML = `${time} ${msg}`;
+    if (isErr) line.style.color = "#ffbb99";
+    else line.style.color = "#8ae0f0";
+    consoleDiv.insertBefore(line, consoleDiv.children[consoleDiv.children.length - 1]);
+    if (consoleDiv.children.length > 12) consoleDiv.removeChild(consoleDiv.children[2]);
+}
+
+function updateAllUI() {
+    if(!isValidated) return;
+    const toggleSens = document.getElementById("toggleSens");
+    const toggleCpu = document.getElementById("toggleCpuTurbo");
+    const toggleRam = document.getElementById("toggleRamCleaner");
+    const toggleNoRecoil = document.getElementById("toggleNoRecoil");
+    const toggleTouch = document.getElementById("toggleTouchBoost");
+    const fpsBtn = document.getElementById("fpsUnlockBtn");
+    const targetSpan = document.getElementById("targetFpsDisplay");
+    const ffMax = document.getElementById("ffMaxBooster");
+    const ffTh = document.getElementById("ffThBooster");
+    const dpiBtns = document.querySelectorAll(".dpi-btn");
+    const currentDpiSpan = document.getElementById("currentDpiText");
+    const modeBtns = document.querySelectorAll(".mode-btn");
+    const cpuSpan = document.getElementById("cpuPercent");
+    const ramSpan = document.getElementById("ramPercent");
+    const fpsSpan = document.getElementById("fpsLiveNumber");
+    const now = new Date();
+    const timeStr = `[${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}]`;
+    const loginMsg = document.getElementById("loginMsg");
+
+    if (toggleSens) sensitivity ? toggleSens.classList.add("active") : toggleSens.classList.remove("active");
+    if (toggleCpu) cpuTurbo ? toggleCpu.classList.add("active") : toggleCpu.classList.remove("active");
+    if (toggleRam) ramCleaner ? toggleRam.classList.add("active") : toggleRam.classList.remove("active");
+    if (toggleNoRecoil) noRecoil ? toggleNoRecoil.classList.add("active") : toggleNoRecoil.classList.remove("active");
+    if (toggleTouch) touchBoost ? toggleTouch.classList.add("active") : toggleTouch.classList.remove("active");
+
+    if (fpsBtn) {
+        if (fpsUnlockEnabled) {
+            fpsBtn.classList.add("active");
+            fpsBtn.innerText = "🔒 TẮT UNLOCK";
+        } else {
+            fpsBtn.classList.remove("active");
+            fpsBtn.innerText = "🔓 BẬT UNLOCK";
+        }
+    }
+    if (targetSpan) targetSpan.innerHTML = `🎯 MỤC TIÊU: ${selectedFpsTarget} FPS`;
+
+    if (ffMax && ffTh) {
+        if (ffMaxActive) { ffMax.classList.add("active"); ffTh.classList.remove("active"); }
+        else if (ffThActive) { ffTh.classList.add("active"); ffMax.classList.remove("active"); }
+    }
+
+    dpiBtns.forEach(btn => {
+        let v = parseFloat(btn.getAttribute("data-dpi"));
+        if (Math.abs(v - currentDpi) < 0.01) btn.classList.add("active");
+        else btn.classList.remove("active");
+    });
+    if (currentDpiSpan) currentDpiSpan.innerText = `DPI hiện tại: ${currentDpi.toFixed(2)}x`;
+
+    modeBtns.forEach(m => {
+        let modeVal = m.getAttribute("data-mode");
+        if ((modeVal === "smooth" && performanceMode === "smooth") ||
+            (modeVal === "premium" && performanceMode === "premium") ||
+            (modeVal === "standard" && performanceMode === "standard")) {
+            m.classList.add("active");
+        } else {
+            m.classList.remove("active");
+        }
+    });
+
+    if (cpuSpan) cpuSpan.innerText = Math.floor(cpuVal) + "%";
+    if (ramSpan) ramSpan.innerText = Math.floor(ramVal) + "%";
+    if (fpsSpan) fpsSpan.innerText = currentFps.toFixed(1);
+    if (loginMsg) loginMsg.innerHTML = `${timeStr} ✅ Hệ thống đã sẵn sàng`;
+}
+
+function recalcStats() {
+    if(!isValidated) return;
+    let baseCpu = 28, baseRam = 35;
+    if (performanceMode === "smooth") { baseCpu = 22; baseRam = 32; }
+    if (performanceMode === "premium") { baseCpu = 28; baseRam = 35; }
+    if (performanceMode === "standard") { baseCpu = 43; baseRam = 51; }
+    if (ffMaxActive) { baseCpu = Math.max(10, baseCpu - 7); baseRam = Math.max(12, baseRam - 12); }
+    if (ffThActive) { baseCpu = Math.min(72, baseCpu + 7); baseRam = Math.min(76, baseRam + 6); }
+    if (cpuTurbo) baseCpu = Math.min(81, baseCpu + 16);
+    if (ramCleaner) baseRam = Math.max(6, baseRam - 22);
+    if (touchBoost) baseCpu += 2;
+    if (noRecoil) baseRam += 1;
+    if (sensitivity) baseCpu += 1;
+    cpuVal = Math.min(94, Math.max(9, baseCpu + (Math.random() * 6 - 3)));
+    ramVal = Math.min(93, Math.max(7, baseRam + (Math.random() * 6 - 3)));
+    let fpsBase = 60;
+    if (performanceMode === "premium") fpsBase += 5;
+    if (performanceMode === "smooth") fpsBase += 2;
+    if (performanceMode === "standard") fpsBase -= 5;
+    if (cpuTurbo) fpsBase += 8;
+    if (ffMaxActive) fpsBase += 6;
+    if (touchBoost) fpsBase += 3;
+    if (fpsUnlockEnabled) { fpsBase = selectedFpsTarget - 5 + (Math.random() * 10); fpsBase = Math.min(selectedFpsTarget + 2, Math.max(selectedFpsTarget - 8, fpsBase)); }
+    else { fpsBase = Math.min(70, Math.max(45, fpsBase)); }
+    currentFps = Math.min(150, Math.max(30, fpsBase + (Math.random() * 4 - 2)));
+    updateAllUI();
+}
+
+function toggleFeature(setter, logOn, logOff) {
+    return () => {
+        if(!isValidated) return;
+        playToggleSound();
+        if (setter === 'sens') sensitivity = !sensitivity;
+        if (setter === 'cpu') cpuTurbo = !cpuTurbo;
+        if (setter === 'ram') ramCleaner = !ramCleaner;
+        if (setter === 'recoil') noRecoil = !noRecoil;
+        if (setter === 'touch') touchBoost = !touchBoost;
+        let state = (setter === 'sens') ? sensitivity : (setter === 'cpu') ? cpuTurbo : (setter === 'ram') ? ramCleaner : (setter === 'recoil') ? noRecoil : touchBoost;
+        addConsoleMsg(state ? `✨ ${logOn}` : `⛔ ${logOff}`);
+        recalcStats();
+    };
+}
+
+function initToolAfterValidation() {
+    const toggleSens = document.getElementById("toggleSens");
+    const toggleCpu = document.getElementById("toggleCpuTurbo");
+    const toggleRam = document.getElementById("toggleRamCleaner");
+    const toggleNoRecoil = document.getElementById("toggleNoRecoil");
+    const toggleTouch = document.getElementById("toggleTouchBoost");
+    const fpsUnlockBtn = document.getElementById("fpsUnlockBtn");
+    const fpsSelect = document.getElementById("fpsSelect");
+    const ffMaxCard = document.getElementById("ffMaxBooster");
+    const ffThCard = document.getElementById("ffThBooster");
+    const donRamBtn = document.getElementById("donRamBtn");
+    const tanNhietBtn = document.getElementById("tanNhietBtn");
+    const exitBtn = document.getElementById("exitBtn");
+
+    if (toggleSens) toggleSens.addEventListener("click", toggleFeature('sens', 'Sensitivity: Tăng độ nhạy vàng', 'Sensitivity OFF'));
+    if (toggleCpu) toggleCpu.addEventListener("click", toggleFeature('cpu', 'CPU TURBO: Ép xung 28%', 'CPU TURBO TẮT'));
+    if (toggleRam) toggleRam.addEventListener("click", toggleFeature('ram', 'RAM CLEANER: Dọn rác + giải phóng 1.2GB', 'RAM CLEANER TẮT'));
+    if (toggleNoRecoil) toggleNoRecoil.addEventListener("click", toggleFeature('recoil', 'NO RECOIL: Zero giật, aim hoàn hảo', 'NO RECOIL OFF'));
+    if (toggleTouch) toggleTouch.addEventListener("click", toggleFeature('touch', 'TOUCH BOOST: Cảm ứng 960Hz', 'TOUCH BOOST OFF'));
+
+    if (fpsUnlockBtn) {
+        fpsUnlockBtn.addEventListener("click", () => {
+            if(isValidated){
+                playToggleSound();
+                fpsUnlockEnabled = !fpsUnlockEnabled;
+                addConsoleMsg(fpsUnlockEnabled ? `🔓 FPS UNLOCK: ĐÃ BẬT - Mục tiêu ${selectedFpsTarget} FPS` : `🔒 FPS UNLOCK: ĐÃ TẮT - Giới hạn 60FPS`);
+                recalcStats();
+            }
+        });
+    }
+
+    if (fpsSelect) {
+        fpsSelect.addEventListener("change", (e) => {
+            if(isValidated){
+                playClickSound();
+                selectedFpsTarget = parseInt(e.target.value);
+                addConsoleMsg(`🎯 Đã chọn mốc FPS mục tiêu: ${selectedFpsTarget} FPS`);
+                if (fpsUnlockEnabled) addConsoleMsg(`⚡ FPS UNLOCK đang bật, sẽ đẩy lên ${selectedFpsTarget} FPS`);
+                recalcStats();
+            }
+        });
+    }
+
+    if (ffMaxCard) {
+        ffMaxCard.addEventListener("click", () => {
+            if(isValidated){
+                playClickSound();
+                ffMaxActive = true;
+                ffThActive = false;
+                addConsoleMsg("🚀 FF MAX BOOSTER: Siêu tăng tốc đồ họa");
+                recalcStats();
+            }
+        });
+    }
+
+    if (ffThCard) {
+        ffThCard.addEventListener("click", () => {
+            if(isValidated){
+                playClickSound();
+                ffMaxActive = false;
+                ffThActive = true;
+                addConsoleMsg("🇹🇭 FF TH BOOSTER: Tối ưu đường truyền");
+                recalcStats();
+            }
+        });
+    }
+
+    const dpiList = [0.6, 0.8, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0];
+    const dpiGrid = document.getElementById("dpiGrid");
+    if (dpiGrid) {
+        dpiList.forEach(d => {
+            let btn = document.createElement("div");
+            btn.className = "dpi-btn";
+            btn.innerText = d.toFixed(1) + "x";
+            btn.setAttribute("data-dpi", d);
+            btn.addEventListener("click", () => {
+                if(isValidated){
+                    playClickSound();
+                    currentDpi = d;
+                    addConsoleMsg(`🖱️ DPI chỉnh: ${d.toFixed(2)}x`);
+                    updateAllUI();
+                    recalcStats();
+                }
+            });
+            dpiGrid.appendChild(btn);
+        });
+    }
+
+    const modeBtns = document.querySelectorAll(".mode-btn");
+    modeBtns.forEach(m => {
+        m.addEventListener("click", () => {
+            if(isValidated){
+                playClickSound();
+                performanceMode = m.getAttribute("data-mode");
+                addConsoleMsg(`⚙️ Chuyển sang chế độ ${m.innerText}`);
+                recalcStats();
+            }
+        });
+    });
+
+    if (donRamBtn) {
+        donRamBtn.addEventListener("click", () => {
+            if(isValidated){
+                playClickSound();
+                ramVal = Math.max(5, ramVal - 19);
+                addConsoleMsg("💾 DON RAM: Giải phóng bộ nhớ thành công!");
+                updateAllUI();
+                recalcStats();
+            }
+        });
+    }
+
+    if (tanNhietBtn) {
+        tanNhietBtn.addEventListener("click", () => {
+            if(isValidated){
+                playClickSound();
+                cpuVal = Math.max(6, cpuVal - 18);
+                addConsoleMsg("❄️ TÂN NHIỆT CPU: Làm mát tức thì!");
+                updateAllUI();
+                recalcStats();
+            }
+        });
+    }
+
+    if (exitBtn) {
+        exitBtn.addEventListener("click", () => {
+            playBeep(620, 0.2, 0.3);
+            addConsoleMsg("🚪 Thoát giao diện SYSTEM LOCK");
+            setTimeout(() => alert("CẢM ƠN BẠN ĐÃ SỬ DỤNG SYSTEM LOCK!"), 60);
+        });
+    }
+
+    setInterval(() => recalcStats(), 2500);
+    recalcStats();
+}
+
+document.body.addEventListener("click", () => {
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    else if (!audioCtx) { initAudio(); audioCtx?.resume(); }
+}, { once: true });
+
+submitBtn.addEventListener("click", handleServerKeySubmit);
+retryBtn.addEventListener("click", retryEnterKey);
+keyInput.addEventListener("keypress", (e) => { if (e.key === "Enter") handleServerKeySubmit(); });
+if (logoutKeyBtn) logoutKeyBtn.addEventListener("click", logoutKey);
+</script>
+</body>
+</html>
